@@ -1094,7 +1094,10 @@ public class NameTagManager implements UntNametagManagerPaper {
         if (force || meta.getBackgroundColor() != backgroundColor) {
             meta.setBackgroundColor(backgroundColor);
         }
-        if (force || meta.isSeeThrough() != seeThrough) {
+        // OBSCURED owns this flag per viewer in the line-of-sight task. Resetting it
+        // here hides tags behind walls permanently because that task caches its last result.
+        if (throughWallMode != Settings.ThroughWallMode.OBSCURED
+                && (force || meta.isSeeThrough() != seeThrough)) {
             meta.setSeeThrough(seeThrough);
         }
     }

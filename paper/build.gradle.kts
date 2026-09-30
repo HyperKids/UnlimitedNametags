@@ -56,6 +56,7 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.23.0")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation(libs.entityLib)
     testImplementation(libs.paperApi)
     testImplementation(libs.packeteventsSpigot)
 }
@@ -174,6 +175,7 @@ tasks {
 }
 
 tasks.processResources {
+    inputs.property("pluginVersion", project.version)
     var compiled = true
     if (rootProject.file("license.txt").exists()) {
         compiled = false

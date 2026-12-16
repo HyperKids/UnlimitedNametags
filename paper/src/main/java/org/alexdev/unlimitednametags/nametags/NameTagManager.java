@@ -1260,7 +1260,6 @@ public class NameTagManager implements UntNametagManagerPaper {
     private void applyDisplayGroupStackLayout(@NotNull Player player, @NotNull List<ResolvedDisplayRow> rows,
             float helmetExtraOffset) {
         final Settings settings = plugin.getConfigManager().getSettings();
-        final float globalYOffset = settings.getBehavior().getYOffset();
 
         if (!settings.getBehavior().isCompactDisplayGroupStack()) {
             rows.forEach(row -> {
@@ -1319,7 +1318,7 @@ public class NameTagManager implements UntNametagManagerPaper {
                 final boolean visible = isCompactStackVisibleForViewer(player, viewer, row);
                 final float rowCompactY;
                 final boolean helmetForRow;
-                rowCompactY = hasVisibleRow ? nextYOffset : row.displayGroup().yOffset() * display.getPlayerScale();
+                rowCompactY = hasVisibleRow ? nextYOffset : row.displayGroup().yOffset() * row.display().getPlayerScale();
                 if (!visible) {
                     helmetForRow = false;
                 } else {
@@ -1327,7 +1326,7 @@ public class NameTagManager implements UntNametagManagerPaper {
                     nextYOffset = rowCompactY + estimateDisplayGroupHeightForViewer(player, viewer, row, lineHeight);
                     hasVisibleRow = true;
                 }
-                final float baseY = (globalYOffset + (helmetForRow ? helmetExtraOffset : 0f)) * display.getPlayerScale() + rowCompactY;
+                final float baseY = display.stackBaseY(rowCompactY, helmetForRow ? helmetExtraOffset : 0f);
                 yByRow.get(i).put(viewer.getUniqueId(), baseY);
             }
         }

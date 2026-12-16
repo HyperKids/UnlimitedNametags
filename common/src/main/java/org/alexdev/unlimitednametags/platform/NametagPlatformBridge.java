@@ -45,7 +45,8 @@ public interface NametagPlatformBridge {
     boolean isEffectiveShowOwnNametag(@NotNull UUID ownerId);
 
     /**
-     * Anchor location with pitch 0, yaw -180, and Y raised by {@code 1.8 * displayScale}.
+     * Anchor location with pitch 0, yaw -180, and Y raised by the owner's actual pose height.
+     * Display font scale must not affect the body anchor.
      */
     @Nullable
     Location offsetDisplayLocation(float displayScale);

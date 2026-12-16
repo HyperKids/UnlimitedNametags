@@ -51,8 +51,8 @@ public abstract class PacketNameTag implements AnimationPoseTarget, NametagPasse
     private boolean visible;
     private Settings.DisplayGroup displayGroup;
     private float scale;
-    private float offset;
     private float playerScale;
+    private float offset;
     private volatile boolean removed;
     @Setter
     private boolean sneaking;
@@ -114,7 +114,8 @@ public abstract class PacketNameTag implements AnimationPoseTarget, NametagPasse
         this.lastUpdate = System.currentTimeMillis();
         this.animationLeftQuat = new Quaternion4f(0f, 0f, 0f, 1f);
         this.animationEpochMs = System.currentTimeMillis();
-        setScale(runtime.scaledDisplayScale(ownerId, displayGroup.effectiveScale()));
+        setScale(runtime.scaledDisplayScale(ownerId, displayGroup.effectiveScale()),
+                platform.resolveDisplayScale(ownerId, 1f));
     }
 
     public void setDisplayGroup(@NotNull Settings.DisplayGroup displayGroup) {
@@ -272,18 +273,26 @@ public abstract class PacketNameTag implements AnimationPoseTarget, NametagPasse
 
     public boolean checkScale() {
         final float resolved = platform.resolveDisplayScale(ownerId, getDefaultScale());
+        final float resolvedPlayerScale = platform.resolveDisplayScale(ownerId, 1f);
         final double diff = Math.abs(resolved - scale);
-        if (diff <= 0.01 && diff >= 0) {
+        if (diff <= 0.01 && diff >= 0 && Math.abs(resolvedPlayerScale - playerScale) <= 0.01) {
             return false;
         }
 
-        setScale(resolved);
+        setScale(resolved, resolvedPlayerScale);
         return true;
     }
 
-    private void setScale(float scale) {
+    private void setScale(float scale, float playerScale) {
+        // Existing compact layouts may outlive a scale refresh (distant placeholder culling).
+        // Rebase cached, already-scaled row positions immediately until layout is resolved again.
+        if (this.playerScale > 0f && this.playerScale != playerScale) {
+            final float ratio = playerScale / this.playerScale;
+            compactStackYOffset *= ratio;
+            perViewerStackBaseY.replaceAll((viewer, y) -> y * ratio);
+        }
         this.scale = scale;
-        this.playerScale = platform.resolveDisplayScale(ownerId, 1f);
+        this.playerScale = playerScale;
         recomputeBaseTranslationY();
         applyDisplayTransform();
     }
@@ -368,7 +377,18 @@ public abstract class PacketNameTag implements AnimationPoseTarget, NametagPasse
     private void recomputeBaseTranslationY() {
         final float rowOffset = compactStackLayout ? compactStackYOffset : displayGroup.yOffset() * playerScale;
         final float helmetOffset = !compactStackLayout || compactStackHelmetOffset ? helmetExtraOffset : 0f;
-        this.baseTranslationY = (offset + helmetOffset) * playerScale + rowOffset;
+        // The client already mounts displays at the player's scaled pose height.
+        // Only the configured clearance scales here; row offsets above are already scaled.
+        this.baseTranslationY = stackBaseY(rowOffset, helmetOffset);
+    }
+
+    public float getPlayerScale() {
+        return playerScale;
+    }
+
+    /** rowOffset is already scaled by compact stack layout; helmetOffset is in config blocks. */
+    public float stackBaseY(float rowOffset, float helmetOffset) {
+        return (offset + helmetOffset) * getPlayerScale() + rowOffset;
     }
 
     /**

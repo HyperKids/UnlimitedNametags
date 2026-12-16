@@ -195,7 +195,7 @@ public final class BukkitNametagPlatform implements NametagPlatformBridge {
         final org.bukkit.Location bukkit = player.getLocation();
         bukkit.setPitch(0);
         bukkit.setYaw(-180);
-        bukkit.setY(bukkit.getY() + 1.8 * displayScale);
+        bukkit.setY(bukkit.getY() + player.getHeight());
         return SpigotConversionUtil.fromBukkitLocation(bukkit);
     }
 
